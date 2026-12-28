@@ -16,7 +16,7 @@ from tools.setup import RELEASE, TOOLS, ROOT
 
 BINARY = TOOLS / f"rover-{RELEASE}" / "SITL_x86_64_linux_gnu" / "ardurover"
 HOME = (32.7790, -117.2400)  # arbitrary point in Mission Bay
-MANUAL, HOLD, LOITER, AUTO, GUIDED = 0, 4, 5, 10, 15
+MANUAL, HOLD, LOITER, AUTO, RTL, GUIDED = 0, 4, 5, 10, 11, 15
 METERS_PER_DEGREE = math.radians(1) * 6378137.0
 mav = mavutil.mavlink
 

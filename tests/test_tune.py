@@ -5,6 +5,7 @@ import pytest
 from pymavlink.dialects.v20 import ardupilotmega as m
 
 from tools import tune
+from tools.params import ROOT, load
 from tools.sitl import LOITER, MANUAL
 
 START = {**dict.fromkeys(tune.SETTINGS, 1.0), "LOIT_RADIUS": 0.5, "ATC_STR_RAT_I": 0.2,
@@ -17,6 +18,7 @@ class Boat:
     def __init__(self):
         self.has = {**START, "SERVO1_REVERSED": 1.0, "SERVO3_REVERSED": 0.0}
         self.deaf, self.sent, self.waiting, self.after = set(), [], [], None
+        self.beats = 0
         self.mav, self.logfile = self, None
 
     def message(self, x):
@@ -28,6 +30,10 @@ class Boat:
 
     def answer(self, name):
         self.message(m.MAVLink_param_value_message(name.encode(), self.has[name], 9, 1, 0))
+
+    def heartbeat_send(self, kind, *_):
+        assert kind == m.MAV_TYPE_GCS
+        self.beats += 1
 
     def param_request_read_send(self, system, component, name, index):
         self.answer(name.decode())
@@ -122,6 +128,15 @@ def test_unconfirmed_setting_is_reported_and_can_be_undone(tuner):
 def test_refuses_bad_settings(tuner, settings):
     send(tuner, **settings)
     assert not tuner.link.sent and tuner.note and not tuner.original.exists()
+
+
+def test_tells_the_boat_we_are_here_even_while_sending(tuner):
+    settings = load(ROOT / "config/markbot.param")
+    assert settings["MAV_GCS_SYSID"] <= tune.STATION <= settings["MAV_GCS_SYSID_HI"]
+    before = tuner.link.beats
+    tuner.link.deaf.add("LOIT_RADIUS")
+    send(tuner, LOIT_RADIUS=0.3)  # four tries of a second each
+    assert tuner.link.beats - before >= 3
 
 
 def test_refuses_without_contact(tuner):

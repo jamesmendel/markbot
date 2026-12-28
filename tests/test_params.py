@@ -35,8 +35,9 @@ def test_our_files_match_ardupilot_reference(label):
 @pytest.mark.parametrize("label", params.SETS)
 def test_approved_failure_behavior(label):
     s = params.merge(params.SETS[label])
-    loiter, stop = 6, 2
-    assert s["FENCE_ACTION"] == s["BATT_FS_LOW_ACT"] == s["FS_ACTION"] == loiter
+    loiter, stop, go_home = 6, 2, 1
+    assert s["FENCE_ACTION"] == s["BATT_FS_LOW_ACT"] == loiter
+    assert s["FS_ACTION"] == go_home and s["FS_GCS_ENABLE"] == 1
     assert s["BATT_FS_CRT_ACT"] == stop
     assert s["BATT_CRT_MAH"] < s["BATT_LOW_MAH"]
     assert s["BATT_CRT_VOLT"] < s["BATT_LOW_VOLT"]

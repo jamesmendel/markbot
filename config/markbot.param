@@ -1,5 +1,8 @@
 # Mark Bot settings shared by the simulator and the real Pixhawk.
 # ArduPilot Rover 4.7.3. Explanations: docs/configuration.md
+#
+# Updated Dec 27, 2026 to what the bot carried at the end of the pond session,
+# except FENCE_MARGIN: the bot was on 2 for the pond, and open water needs 10.
 
 # Vehicle and motors
 FRAME_CLASS,2
@@ -16,16 +19,27 @@ SERVO3_MAX,1900
 
 # Navigation. MIS_DONE_BEHAVE 1 = keep station when the mission ends
 WP_SPEED,1
-# Arrival distance (the default). Do NOT lower it with the present steering gains:
-# simulated Dec 26, the boat can stall just outside it and drift away in a current
-WP_RADIUS,2
+# Arrival distance. From hold-tight. Both long runs at the pond ended within 0.5 m
+# of the point sent, but with no current: the simulated stall is still a risk
+WP_RADIUS,1
+# Stop and turn on the spot when more than 20 degrees off, then wait 2 s. Without
+# this it drove a wide arc into the pool wall. Gentler pull back to its line
+WP_PIVOT_ANGLE,20
+WP_PIVOT_DELAY,2
+PSC_POS_P,0.1
 # Throttle that gives cruise speed: an ESTIMATE until measured on the water
 CRUISE_SPEED,1
 CRUISE_THROTTLE,50
-LOIT_RADIUS,0.5
-# Gentler steering and firmer return, after the first loiter on water (Dec 26)
-LOIT_SPEED_GAIN,1
-ATC_STR_RAT_MAX,45
+# Slow, gentle holding, because boats sail right up to the bot. Pond, Dec 27:
+# mostly within 0.8-1.2 m, about 0.35 A. hold-tight held closer but turned faster
+LOIT_RADIUS,1
+LOIT_SPEED_GAIN,0.1
+ATC_STR_RAT_MAX,12
+ATC_STR_ACC_MAX,15
+ATC_STR_RAT_P,0.6
+ATC_STR_RAT_I,0.05
+ATC_SPEED_P,0.5
+MOT_THST_ASYM,1.5
 ATC_STR_ANG_P,1
 # Gentle motor ramping. With the 0.5 m radius this was the best pool run (Dec 26)
 MOT_SLEWRATE,30
@@ -51,10 +65,18 @@ FENCE_ACTION,6
 FENCE_MARGIN,10
 FENCE_OPTIONS,4
 
-# Lost handset signal: keep station. Lost telemetry: ignore
+# Lost handset (1.5 s) or lost ground station (20 s): return home at 0.3 m/s.
+# Home is where it was last armed. Lost ground station was tested at the pond;
+# lost handset was not.
+# Any program on the radio must send a heartbeat every second from a system ID of
+# 245-255, or the bot heads home 20 s after the last one it heard
 FS_THR_ENABLE,1
-FS_ACTION,6
-FS_GCS_ENABLE,0
+FS_ACTION,1
+FS_GCS_ENABLE,1
+FS_GCS_TIMEOUT,20
+MAV_GCS_SYSID,245
+MAV_GCS_SYSID_HI,255
+RTL_SPEED,0.3
 # Lost position estimate: stop, because the bot cannot keep station blind
 FS_EKF_ACTION,1
 

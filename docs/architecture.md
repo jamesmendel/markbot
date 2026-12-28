@@ -85,7 +85,9 @@ stateDiagram-v2
     Armed --> Transit: mission or new position<br/>~1 m/s cap
     Transit --> Loiter: at position
     Loiter --> Transit: new position (telemetry)
-    Transit --> Loiter: low battery, fence breach,<br/>or handset lost
+    Transit --> Loiter: low battery or fence breach
+    Transit --> ReturnHome: handset or ground station lost
+    Loiter --> ReturnHome: handset or ground station lost
     Transit --> Hold: critical battery or position lost
     Loiter --> Hold: critical battery or position lost
     Loiter --> FoulingResponse: position error + high current

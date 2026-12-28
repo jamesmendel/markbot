@@ -1,5 +1,5 @@
 from tests.sim_common import CURRENT, needs_simulator, loitering
-from tools.sitl import AUTO, HOLD, LOITER, MANUAL, Sim
+from tools.sitl import AUTO, HOLD, LOITER, MANUAL, RTL, Sim
 
 pytestmark = needs_simulator
 
@@ -41,14 +41,14 @@ def test_low_then_critical_battery():
         assert_drifts(sim)
 
 
-def test_lost_handset_keeps_station():
+def test_lost_handset_returns_home():
     with Sim("handset", CURRENT) as sim:
         loitering(sim)
         sim.load_mission((40, 0), (-40, 0))
         sim.handset(ch6=2000)
         sim.wait(lambda: sim.mode == AUTO, 10, "auto")
         sim.set_param("SIM_RC_FAIL", 1)
-        sim.wait(lambda: sim.mode == LOITER, 20, "lost-handset response")
+        sim.wait(lambda: sim.mode == RTL, 20, "lost-handset response")
         assert_keeps_station(sim)
 
 
