@@ -1,0 +1,3 @@
+# Ramp the motors even more gently
+MOT_SLEWRATE,15
+ATC_ACCEL_MAX,0.3

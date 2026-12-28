@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mark Bot tuning</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--ink:#10212b;--soft:#455761;--line:#cfd8dc;--case:#f2b705;--blue:#0b6fa8;--stop:#b71c1c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-columns:minmax(0,1fr) 390px;color:var(--ink);background:#fff;font:15px/1.4 system-ui,sans-serif}
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh}
+#bar{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:baseline;padding:8px 14px;border-bottom:1px solid var(--line)}
+#bar b{font-size:19px}
+#bar.bad{background:var(--stop);color:#fff}
+#view{position:relative;overflow:hidden;background:#e4f1f5}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#far{position:absolute;left:14px;top:10px;font-size:44px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+#far small{display:block;font-size:15px;font-weight:400}
+#cover{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;font-size:19px;background:#ffffffe8}
+#cover[hidden]{display:none}
+#charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+figure{margin:0;padding:6px 12px;border-right:1px solid var(--line)}
+figcaption{font-size:13px;color:var(--soft)}
+figure canvas{width:100%;height:92px;display:block}
+#rows{max-height:27vh;overflow:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:#fff;font-size:13px;font-weight:600;color:var(--soft)}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;overflow-wrap:anywhere}
+tr.now td{background:#fff6d6}
+aside{height:100vh;overflow:auto;border-left:1px solid var(--line);padding:12px 16px 20px}
+h1{font-size:18px;margin:0 0 8px}
+button,input,select{font:inherit;color:inherit;border:1px solid #8a9ca5;border-radius:6px;background:#fff}
+button{min-height:42px;padding:4px 12px;width:100%;cursor:pointer}
+button:hover:enabled{background:#eef4f6}
+button:disabled{opacity:.5;cursor:not-allowed}
+#send:enabled{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+input,select{width:100%;min-height:32px;padding:2px 8px}
+:focus-visible{outline:3px solid var(--case);outline-offset:1px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 66px 82px;gap:8px;align-items:center;padding:2px 0}
+.set small{display:block;font-size:12px;color:var(--soft)}
+.set output{text-align:right;font-variant-numeric:tabular-nums}
+.set.head{font-size:13px;font-weight:600;color:var(--soft)}
+input.new{border:2px solid var(--blue);font-weight:600}
+input.wrong{border:2px solid var(--stop)}
+#act{position:sticky;bottom:-20px;background:#fff;padding:10px 0 20px;display:grid;gap:8px}
+#act p{margin:0;font-size:14px}
+#note:empty,#why:empty{display:none}
+#note{border-left:4px solid var(--case);padding:4px 10px}
+@media(max-width:820px){body{display:block;height:auto}main{height:auto;grid-template-rows:auto 55vh auto auto}aside{height:auto;border-left:0}#act{bottom:0}}
+</style>
+</head>
+<body>
+<main>
+  <div id="bar" role="status"></div>
+  <div id="view"><canvas id="map" aria-label="The boat and its mark from above, north up"></canvas>
+    <div id="far"></div>
+    <div id="cover"><span id="what">Connecting</span></div></div>
+  <div id="charts">
+    <figure><figcaption>Distance, m (dashed: 0.5)</figcaption><canvas id="g0"></canvas></figure>
+    <figure><figcaption>Turn rate, °/s</figcaption><canvas id="g1"></canvas></figure>
+    <figure><figcaption>Motors, % (<span style="color:#b3261e">port</span>, <span style="color:#1b7a3d">starboard</span>)</figcaption><canvas id="g2"></canvas></figure>
+  </div>
+  <div id="rows"><table><thead><tr><th>#</th><th>Settings</th><th>Held</th><th>Typical</th><th>95%</th><th>Past 0.5 m</th><th>Swing</th><th>Jerk</th></tr></thead><tbody id="results"></tbody></table></div>
+</main>
+<aside>
+  <h1 id="title">Mark Bot tuning</h1>
+  <label for="idea">Fill in a saved idea</label>
+  <select id="idea"><option value="">Choose</option></select>
+  <div id="settings" style="margin-top:10px"><div class="set head"><span>Setting</span><span style="text-align:right">On boat</span><span>New</span></div></div>
+  <div id="act">
+    <p id="note" role="status"></p>
+    <button id="send" disabled>Send</button>
+    <button id="back" disabled>Back to previous</button>
+    <p id="why"></p>
+    <p>The handset stays in charge. To stop a bad change, switch to Manual, then press Back to previous.</p>
+  </div>
+</aside>
+<script>
+const $=id=>document.getElementById(id),KEEP=60,CASE='#f2b705';
+const ABOUT={LOIT_RADIUS:'Drift allowed, m',LOIT_SPEED_GAIN:'Return firmness',ATC_STR_ANG_P:'Turn toward heading',
+ATC_STR_RAT_MAX:'Fastest turn, °/s',ATC_STR_RAT_FF:'Turn feed-forward',ATC_STR_RAT_P:'Turn rate P',ATC_STR_RAT_I:'Turn rate I',
+ATC_STR_RAT_D:'Turn rate D',ATC_SPEED_P:'Speed P',ATC_SPEED_I:'Speed I',ATC_ACCEL_MAX:'Acceleration, m/s²',
+MOT_SLEWRATE:'Motor ramp, %/s',MOT_THR_MIN:'Smallest throttle, %',MOT_THST_ASYM:'Reverse compensation',WP_RADIUS:'Arrival distance, radio marks, m'};
+let S=null,edits={},span=2,middle=null,gone=false;const hist=[];
+const f=(x,d=2)=>x==null?'–':x.toFixed(d),same=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=1e-4*Math.max(1,Math.abs(b));
+const send=o=>fetch('/order',{method:'POST',body:JSON.stringify(o)}).catch(()=>{});
+const late=()=>gone||!S||S.age==null||S.age>3||S.fixAge==null||S.fixAge>3;
+
+/* settings */
+function wanted(){const w={};for(const[n,t]of Object.entries(edits)){if(t.trim()==='')continue;if(!same(+t,S.settings[n]))w[n]=+t}return w}
+const wrong=(n,v)=>!(v>=S.limits[n][0]&&v<=S.limits[n][1]);
+function build(){
+  for(const n of Object.keys(S.settings)){
+    const row=document.createElement('div'),l=document.createElement('label'),s=document.createElement('small'),o=document.createElement('output'),i=document.createElement('input');
+    row.className='set';l.htmlFor='s_'+n;l.textContent=ABOUT[n]||n;s.textContent=n;l.append(s);o.id='o_'+n;
+    i.id='s_'+n;i.inputMode='decimal';i.autocomplete='off';i.title=S.limits[n].join(' to ');
+    i.oninput=()=>{edits[n]=i.value;$('idea').value='';settings()};
+    row.append(l,o,i);$('settings').append(row);
+  }
+}
+function settings(){
+  if(!$('o_LOIT_RADIUS'))build();
+  const w=wanted(),names=Object.keys(w),bad=names.filter(n=>wrong(n,w[n]));
+  for(const n of Object.keys(S.settings)){
+    $('o_'+n).textContent=S.settings[n]==null?'?':+S.settings[n].toFixed(4);
+    const i=$('s_'+n);if(document.activeElement!==i&&i.value!==(edits[n]??''))i.value=edits[n]??'';
+    i.classList.toggle('new',n in w);i.classList.toggle('wrong',bad.includes(n));
+  }
+  const list=$('idea'),have=[...list.options].slice(1).map(o=>o.value).join(),now=Object.keys(S.ideas).join();
+  if(have!==now){const v=list.value;list.replaceChildren(new Option('Choose',''),...Object.keys(S.ideas).map(n=>new Option(n,n)));list.value=v}
+  const off=gone||!!S.sending||late();
+  $('send').disabled=off||!names.length||!!bad.length||!!S.refuse||Object.values(S.settings).includes(null);
+  $('send').textContent=S.sending||(names.length?`Send ${names.length} change${names.length>1?'s':''}`:'Nothing to send');
+  const b=S.canGoBack;$('back').disabled=gone||!b||S.age==null||S.age>3||!!S.sending;
+  $('back').textContent=b?'Back to previous ('+Object.entries(b).slice(0,2).map(([n,v])=>`${n} ${v}`).join(', ')+(Object.keys(b).length>2?', …':'')+')':'Back to previous';
+  $('why').textContent=bad.length?`${bad[0]} must be from ${S.limits[bad[0]].join(' to ')}.`:names.length?S.refuse:'';
+  $('note').textContent=S.note;
+}
+$('idea').onchange=()=>{edits={};for(const[n,v]of Object.entries(S?.ideas[$('idea').value]||{}))if(!same(v,S.settings[n]))edits[n]=String(v);if(S)settings()};
+$('send').onclick=()=>{send({do:'send',settings:wanted()});$('send').disabled=true};
+$('back').onclick=()=>{edits={};$('idea').value='';send({do:'back'});$('back').disabled=true};
+
+/* results */
+function results(){
+  const rows=S.results.map(r=>{const t=document.createElement('tr');if(r.now)t.className='now';
+    for(const x of[r.number,r.label+(r.now?' (now)':''),r.seconds+' s',f(r.typical)+' m',f(r.worst)+' m',Math.round(r.outside)+'%',f(r.turn,1)+' °/s',f(r.jerk,0)]){const c=document.createElement('td');c.textContent=x;t.append(c)}
+    return t}).reverse();
+  if(!rows.length||S.settling){const t=document.createElement('tr'),c=document.createElement('td');c.colSpan=8;c.style.textAlign='left';
+    c.textContent=S.settling?'Holding. The first 10 seconds are left out, then a result appears after 10 more.':'Results appear here once the boat holds in Loiter.';t.append(c);rows.unshift(t)}
+  $('results').replaceChildren(...rows);
+}
+
+/* feed */
+const feed=new EventSource('/state');
+feed.onerror=()=>{gone=true;status()};
+feed.onmessage=m=>{
+  gone=false;const old=S;S=JSON.parse(m.data);
+  if(S.practice){$('title').textContent='Practice: simulated boat';document.title='Mark Bot practice'}
+  if(old&&old.sending&&!S.sending)for(const n of Object.keys(edits))if(same(+edits[n],S.settings[n]))delete edits[n];
+  if(old&&old.mode!==S.mode)hist.length=0;
+  const t=performance.now()/1000,last=hist[hist.length-1];
+  if(!late()&&(!last||t-last.t>=.1)){hist.push({t,d:S.distance,turn:S.turn,l:100*S.left,r:100*S.right,p:S.place});while(t-hist[0].t>KEEP)hist.shift()}
+  status();settings();results();
+};
+function status(){
+  const bar=$('bar'),old=late(),cover=$('cover');bar.classList.toggle('bad',old&&!!S);
+  const say=(...x)=>bar.replaceChildren(...x.map(([v,big])=>{const e=document.createElement(big?'b':'span');e.textContent=v;return e}));
+  if(gone)say(['The tuning program has stopped',1],['Start it again: ./mb tune']);
+  else if(!S||S.age==null)say(['Not connected',1]);
+  else if(S.age>3)say([`No data for ${Math.round(S.age)} s`,1],['The boat carries on with the settings it has']);
+  else if(S.fixAge==null||S.fixAge>3)say(['No position from the boat',1],[S.mode+(S.armed?', armed':', disarmed')]);
+  else say([S.mode,1],[S.armed?'Armed':'Disarmed'],[S.signal==null?'Link good':`Radio signal ${S.signal}`],...(S.messages.length?[['Boat: '+S.messages[S.messages.length-1]]]:[]));
+  cover.hidden=!gone&&S&&S.place;
+  $('what').textContent=gone?'The tuning program has stopped.':S?.problem||'Waiting for the boat. Close QGroundControl if it is open.';
+  if(S&&S.age!=null&&S.fixAge==null)$('what').textContent='Connected. Waiting for a GPS position.';
+  $('view').style.filter=old&&S?.place?'grayscale(1) opacity(.55)':'';
+  const far=$('far'),small=document.createElement('small');small.textContent=S?.mark?(old?'from mark, OLD DATA':'from mark'):'No mark. The boat sets one when it enters Loiter';
+  far.replaceChildren(S?.mark?f(S.distance)+' m':'',small);
+}
+
+/* map */
+function fit(c){const r=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;if(c.width!==Math.round(W*r)||c.height!==Math.round(H*r)){c.width=Math.round(W*r);c.height=Math.round(H*r)}
+  const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);return[g,W,H]}
+const show={n:0,e:0,yaw:0,on:false},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function map(){
+  requestAnimationFrame(map);if(!S||!S.place)return;
+  const[g,W,H]=fit($('map'));if(!W)return;
+  if(!show.on||Math.hypot(S.place[0]-show.n,S.place[1]-show.e)>5){[show.n,show.e]=S.place;show.yaw=S.yaw;show.on=true}
+  show.n+=(S.place[0]-show.n)*.15;show.e+=(S.place[1]-show.e)*.15;show.yaw+=wrap(S.yaw-show.yaw)*.15;
+  const c=S.mark||[show.n,show.e];middle=middle&&Math.hypot(c[0]-middle[0],c[1]-middle[1])<30?[middle[0]+(c[0]-middle[0])*.1,middle[1]+(c[1]-middle[1])*.1]:c;
+  const need=Math.max(1.4,Math.hypot(show.n-middle[0],show.e-middle[1])*1.15+.7);span+=(need-span)*(need>span?.2:.02);
+  const k=Math.min(W,H)/2/span,X=e=>W/2+(e-middle[1])*k,Y=n=>H/2-(n-middle[0])*k;
+  const step=[.5,1,2,5,10,20,50,100].find(s=>s*k>=45)||200;
+  g.strokeStyle='#c3dbe2';g.lineWidth=1;g.beginPath();
+  for(let i=-Math.ceil(W/2/k/step);i<=W/2/k/step;i++){const x=W/2+i*step*k;g.moveTo(x,0);g.lineTo(x,H)}
+  for(let i=-Math.ceil(H/2/k/step);i<=H/2/k/step;i++){const y=H/2+i*step*k;g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
+  g.fillStyle='#10212b';g.font='14px system-ui';g.textAlign='right';g.fillText(`North up. Squares are ${step} m`,W-12,H-12);
+  g.lineWidth=2.5;g.lineJoin='round';
+  for(let i=1;i<hist.length;i++){const a=hist[i-1].p,b=hist[i].p;g.strokeStyle=`rgba(11,111,168,${.12+.75*i/hist.length})`;g.beginPath();g.moveTo(X(a[1]),Y(a[0]));g.lineTo(X(b[1]),Y(b[0]));g.stroke()}
+  if(S.mark){const x=X(S.mark[1]),y=Y(S.mark[0]);
+    g.strokeStyle='#10212b';g.lineWidth=2;g.beginPath();g.arc(x,y,S.goal*k,0,7);g.stroke();
+    const R=S.settings.LOIT_RADIUS;if(R){g.setLineDash([6,5]);g.strokeStyle='#8a5a00';g.beginPath();g.arc(x,y,R*k,0,7);g.stroke();g.setLineDash([]);
+      g.fillStyle='#8a5a00';g.textAlign='center';g.fillText('drift allowed',x,y+R*k+(R<S.goal?-7:17))}
+    g.fillStyle='#10212b';g.textAlign='center';g.fillText('0.5 m',x,y-S.goal*k-7);
+    g.strokeStyle='#b71c1c';g.lineWidth=3;g.beginPath();g.moveTo(x-9,y);g.lineTo(x+9,y);g.moveTo(x,y-9);g.lineTo(x,y+9);g.stroke()}
+  g.save();g.translate(X(show.e),Y(show.n));g.rotate(show.yaw);g.scale(k,k);
+  g.globalAlpha=.85;g.fillStyle='#fff';g.strokeStyle='#10212b';g.lineWidth=.025;
+  for(const s of[-1,1]){g.beginPath();g.roundRect(s*.406-.108,-.343,.216,.686,.1);g.fill();g.stroke()}
+  g.fillStyle=CASE;g.beginPath();g.rect(-.3,-.17,.6,.34);g.fill();g.stroke();
+  g.fillStyle='#10212b';g.beginPath();g.moveTo(0,-.42);g.lineTo(.09,-.24);g.lineTo(-.09,-.24);g.fill();
+  g.restore();
+}
+requestAnimationFrame(map);
+
+/* charts */
+function chart(id,lines,lo,hi,limit){
+  const[g,W,H]=fit($(id));if(!W||!hist.length)return;
+  const now=hist[hist.length-1].t,L=32;for(const[get]of lines)for(const h of hist){const v=get(h);if(v!=null){hi=Math.max(hi,v);if(lo<0)hi=Math.max(hi,-v)}}
+  if(lo<0)lo=-hi;const y=v=>H-6-(v-lo)/(hi-lo)*(H-14),x=t=>W-(now-t)/KEEP*(W-L);
+  g.font='13px system-ui';g.fillStyle='#455761';g.strokeStyle='#dfe6e9';
+  for(const v of[lo,(lo+hi)/2,hi]){g.beginPath();g.moveTo(L,y(v));g.lineTo(W,y(v));g.stroke();g.fillText(+v.toFixed(hi<3?1:0),0,Math.min(H-2,y(v)+4))}
+  if(limit){g.strokeStyle='#10212b';g.setLineDash([5,4]);g.beginPath();g.moveTo(L,y(limit));g.lineTo(W,y(limit));g.stroke();g.setLineDash([])}
+  for(const[get,col]of lines){g.strokeStyle=col;g.lineWidth=2;g.beginPath();let on=false;
+    for(const h of hist){const v=get(h);if(v==null){on=false;continue}on?g.lineTo(x(h.t),y(v)):g.moveTo(x(h.t),y(v));on=true}g.stroke()}
+}
+setInterval(()=>{chart('g0',[[h=>h.d,'#0b6fa8']],0,1,S?.goal);chart('g1',[[h=>h.turn,'#0b6fa8']],-30,30);chart('g2',[[h=>h.l,'#b3261e'],[h=>h.r,'#1b7a3d']],-40,40)},200);
+</script>
+</body>
+</html>

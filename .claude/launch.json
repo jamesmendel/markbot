@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "simulator", "runtimeExecutable": "./mb", "runtimeArgs": ["sim", "--no-open"], "port": 8765},
+    {"name": "replay", "runtimeExecutable": "./mb", "runtimeArgs": ["sim", "--no-open", "--port", "8766", "--replay", "logs/log0015.BIN", "--hold", "4"], "port": 8766},
+    {"name": "tune-practice", "runtimeExecutable": "./mb", "runtimeArgs": ["tune", "--practice", "--no-open"], "port": 8770}
+  ]
+}

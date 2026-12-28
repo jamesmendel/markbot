@@ -1,0 +1,25 @@
+# Real Pixhawk only, loaded after markbot.param.
+# Calibration results (compass, accelerometer, RC, battery) do not belong here.
+
+# No safety button fitted
+BRD_SAFETY_DEFLT,0
+
+# PM02 V3 analog power module
+BATT_MONITOR,4
+
+# RFD900x telemetry on TELEM1 (57600 baud; match the modem)
+SERIAL1_PROTOCOL,2
+SERIAL1_BAUD,57
+
+# ELRS receiver on TELEM2. 8192 = ELRS baud rate, 32 = the default arming check
+SERIAL2_PROTOCOL,23
+RSSI_TYPE,3
+RC_OPTIONS,8224
+
+# Port (left) thruster pushes the wrong way as wired, so reverse output 1.
+# Real boat only: the simulator has no wiring to correct.
+SERVO1_REVERSED,1
+
+# Throttle stick: stop is the MIDDLE. Radio calibration records the bottom as
+# stop, so load this again after calibrating the handset.
+RC3_TRIM,1500

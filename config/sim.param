@@ -1,0 +1,7 @@
+# Simulator only. ArduPilot's simulator ships with its own defaults for a
+# different vehicle; these put back what the real boat runs (log0015).
+# Never load this on the Pixhawk.
+ATC_STR_RAT_FF,0.2
+ATC_SPEED_P,0.2
+# Physics steps per second. Plenty for a boat, and about 3x faster than 1200
+SIM_RATE_HZ,400

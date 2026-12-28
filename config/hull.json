@@ -1,0 +1,36 @@
+{
+  "source": "tools/identify.py on log0015.BIN, holds [4, 5] kept out",
+  "unseen_error": {
+    "turn_rate": 5.7617,
+    "turn_rate_moved": 19.8384,
+    "heading": 13.6643,
+    "heading_moved": 46.8715,
+    "speed": 0.0689,
+    "speed_moved": 0.1479
+  },
+  "hull": {
+    "mass": 28.0,
+    "mass_side": 39.25563,
+    "yaw_inertia": 6.95435,
+    "thruster_spacing": 0.6,
+    "thrust": 21.68192,
+    "reverse": 0.67311,
+    "left": 1.41169,
+    "off_center": -0.04171,
+    "exponent": 1.11556,
+    "deadband": 0.08272,
+    "lag": 0.0958,
+    "drag_u": 4.66318,
+    "drag_uu": 13.19146,
+    "drag_v": 4.52748,
+    "drag_vv": 203.41496,
+    "drag_r": 0.80584,
+    "drag_rr": 3.75517,
+    "side_center": -0.09613,
+    "antenna": -0.01448,
+    "windage": 0.25,
+    "hotel_amps": 0.19596,
+    "max_amps": 15.53112,
+    "amps_exponent": 2.6
+  }
+}

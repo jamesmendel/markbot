@@ -1,0 +1,2 @@
+# Start the motors at the ESC dead band instead of commanding pulses that do nothing
+MOT_THR_MIN,6

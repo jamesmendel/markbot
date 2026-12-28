@@ -1,0 +1,75 @@
+# Mark Bot settings shared by the simulator and the real Pixhawk.
+# ArduPilot Rover 4.7.3. Explanations: docs/configuration.md
+
+# Vehicle and motors
+FRAME_CLASS,2
+SERVO1_FUNCTION,73
+SERVO3_FUNCTION,74
+MOT_PWM_TYPE,0
+# Basic ESC pulse limits; 1500 = stop. Confirm on the bench
+SERVO1_MIN,1100
+SERVO1_TRIM,1500
+SERVO1_MAX,1900
+SERVO3_MIN,1100
+SERVO3_TRIM,1500
+SERVO3_MAX,1900
+
+# Navigation. MIS_DONE_BEHAVE 1 = keep station when the mission ends
+WP_SPEED,1
+# Arrival distance (the default). Do NOT lower it with the present steering gains:
+# simulated Dec 26, the boat can stall just outside it and drift away in a current
+WP_RADIUS,2
+# Throttle that gives cruise speed: an ESTIMATE until measured on the water
+CRUISE_SPEED,1
+CRUISE_THROTTLE,50
+LOIT_RADIUS,0.5
+# Gentler steering and firmer return, after the first loiter on water (Dec 26)
+LOIT_SPEED_GAIN,1
+ATC_STR_RAT_MAX,45
+ATC_STR_ANG_P,1
+# Gentle motor ramping. With the 0.5 m radius this was the best pool run (Dec 26)
+MOT_SLEWRATE,30
+ATC_ACCEL_MAX,0.5
+# Throttle limit. Does NOT limit steering: a full-stick turn still reaches 100%
+MOT_THR_MAX,60
+LOIT_TYPE,0
+MIS_DONE_BEHAVE,1
+
+# Handset: channel 5 arm, 6 mode, 7 emergency stop (PROVISIONAL)
+RC5_OPTION,153
+MODE_CH,6
+RC7_OPTION,31
+# Three-position mode switch: Manual, Loiter, Auto
+MODE1,0
+MODE4,5
+MODE6,10
+
+# Fence: polygon only. Keep station on breach
+FENCE_ENABLE,1
+FENCE_TYPE,4
+FENCE_ACTION,6
+FENCE_MARGIN,10
+FENCE_OPTIONS,4
+
+# Lost handset signal: keep station. Lost telemetry: ignore
+FS_THR_ENABLE,1
+FS_ACTION,6
+FS_GCS_ENABLE,0
+# Lost position estimate: stop, because the bot cannot keep station blind
+FS_EKF_ACTION,1
+
+# Battery: keep station when low, stop when critical.
+# Thresholds are ESTIMATES. Remaining mAh is only right if the pack was
+# full at power-on; voltage is the backup.
+BATT_CAPACITY,50000
+BATT_LOW_MAH,15000
+BATT_CRT_MAH,7500
+BATT_LOW_VOLT,12.2
+BATT_CRT_VOLT,11.8
+BATT_LOW_TIMER,10
+BATT_FS_LOW_ACT,6
+BATT_FS_CRT_ACT,2
+
+# No LiDAR fitted
+PRX1_TYPE,0
+AVOID_BEHAVE,1

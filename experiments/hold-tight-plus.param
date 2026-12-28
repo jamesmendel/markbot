@@ -1,0 +1,14 @@
+# hold-tight, plus skipping the ESC dead band. Tighter still, more motor activity
+# No integral: it causes most of the swinging. More P makes up for it
+ATC_STR_RAT_I,0
+ATC_STR_RAT_P,0.35
+# Start correcting at 0.3 m, so the boat stays inside 0.5 m
+LOIT_RADIUS,0.3
+# Stop drift sooner
+ATC_SPEED_P,0.5
+# Reverse pushes about 2/3 as hard as forward (fitted), so command more of it
+MOT_THST_ASYM,1.5
+# Motors do nothing below about 8% (fitted), so start there
+MOT_THR_MIN,8
+# Marks sent by radio: arrive within 1 m. Only safe with the gains above
+WP_RADIUS,1

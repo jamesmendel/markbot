@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Mark Bot commands. Run ./mb for help.
+set -euo pipefail
+cd "$(dirname "$0")"
+PY=.venv/bin/python
+FW=.tools/rover-4.7.3/Pixhawk6C
+command=${1:-help}; shift || true
+
+case $command in
+  setup)  python3 tools/setup.py "$@" ;;
+  check)  $PY -m tools.params ;;
+  test)   $PY -m pytest -m "not sim" "$@" ;;
+  sim)    exec $PY -m tools.live "$@" ;;
+  tune)   exec $PY -m tools.tune "$@" ;;
+  simtest)
+    [[ -x .tools/rover-4.7.3/SITL_x86_64_linux_gnu/ardurover ]] || {
+      echo "Simulator missing, nothing tested. Run: ./mb setup simulator" >&2; exit 1; }
+    # Each scenario gets its own simulator ports, so they run side by side.
+    mkdir -p .sim; rm -f .sim/result-*.txt
+    jobs=$(( $(nproc) > 3 ? $(nproc) - 2 : 1 ))
+    status=0
+    $PY -m pytest -m sim --collect-only -q | grep :: | nl -w1 -s' ' |
+      xargs -P "$jobs" -L1 bash -c '
+        MARKBOT_INSTANCE=$1 '"$PY"' -m pytest "$2" -q --tb=short -p no:cacheprovider \
+          > ".sim/result-$1.txt" 2>&1' run || status=1
+    cat .sim/result-*.txt; exit $status ;;
+  identify) $PY -m tools.identify "$@" ;;
+  validate) $PY -m tools.validate "$@" ;;
+  report) $PY -m tools.report "$@" ;;
+  spin)   $PY -m tools.motortest "$@" ;;
+  settings) $PY -m tools.board "$@" ;;
+  logs)   $PY -m tools.getlogs "$@" ;;
+  experiment) $PY -m tools.experiment "$@" ;;
+  flash)  $PY $FW/uploader.py "$@" $FW/ardurover.apj ;;
+  connect) .venv/bin/mavproxy.py --master="${1:-/dev/ttyACM0}" ;;
+  *) cat <<'HELP'
+./mb setup [python|simulator|firmware]   install into this folder
+./mb check                               check settings files
+./mb test                                quick tests
+./mb sim [--replay LOG --hold N]        live simulator in the browser
+./mb tune [--practice]                   tune the real boat over the radio
+./mb simtest                             simulated drive and failure tests
+./mb report LOG [--target=LAT,LON]       measure station-keeping from a log
+./mb identify LOG [--save]               fit the simulated boat to a real log
+./mb validate LOG                        does simulated Loiter match a real log?
+./mb flash                               put ArduPilot on a connected Pixhawk
+./mb settings [load|verify|backup]        our settings onto the Pixhawk, checked
+./mb logs [NUMBER ...]                   list or download Pixhawk logs over USB
+./mb experiment sim|sweep|score|try     try station-keeping ideas
+./mb connect [PORT]                      open a console to the Pixhawk
+./mb spin left|right [percent]           run one thruster for 2 seconds (in water)
+./mb spin fence                          temporary bench fence, needed before spinning
+HELP
+  ;;
+esac

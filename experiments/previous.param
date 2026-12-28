@@ -1,0 +1,4 @@
+# The defaults before Dec 26 pool tests
+LOIT_RADIUS,1
+MOT_SLEWRATE,100
+ATC_ACCEL_MAX,1

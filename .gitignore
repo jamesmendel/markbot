@@ -1,0 +1,14 @@
+.venv/
+.tools/
+.sim/
+reports/
+__pycache__/
+.pytest_cache/
+*.pyc
+logs/
+# Left behind by ./mb connect
+mav.parm
+mav.tlog
+mav.tlog.raw
+# What the boat was like before the idea it has now; changes while tuning
+experiments/.original.param

@@ -1,0 +1,2 @@
+# No turn-rate integral: in the simulator it causes most of the side-to-side swinging
+ATC_STR_RAT_I,0

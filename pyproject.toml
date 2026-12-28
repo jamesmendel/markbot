@@ -1,0 +1,24 @@
+[project]
+name = "markbot"
+version = "0.1.0"
+description = "Simulation, settings and log tools for the Mark Bot GPS race mark"
+requires-python = ">=3.12"
+dependencies = [
+    "pymavlink==2.4.50",
+    "MAVProxy==1.8.75",
+    "matplotlib==3.11.2",
+    "numpy==2.5.5",
+    "pyserial==3.5",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["sim: needs the ArduPilot simulator (slow)"]
+addopts = "-ra"
