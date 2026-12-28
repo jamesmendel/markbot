@@ -4,6 +4,8 @@
 ./mb tune --practice    the same page on a simulated boat
 
 Close QGroundControl first: only one program can use the radio.
+The boat drives home 20 s after this page closes, unless another ground station
+takes over. Disarm first.
 The page can change tuning settings, and nothing else. It cannot arm, drive,
 change mode or move the mark: the handset does that.
 """
@@ -45,6 +47,7 @@ RATES = {mav.MAVLINK_MSG_ID_GLOBAL_POSITION_INT: 5, mav.MAVLINK_MSG_ID_ATTITUDE:
 STALE = 3.0  # s without data before sending is refused
 SETTLE = 10.0  # s left out of each result after a switch or change
 SHORTEST = 10.0  # s of data before a result is shown
+STATION = 250  # our MAVLink system ID. Must be from MAV_GCS_SYSID to MAV_GCS_SYSID_HI
 
 
 def limits() -> dict:
@@ -99,6 +102,7 @@ class Tuner:
         self.limits = limits()
         self.file = folder / time.strftime("tune-%Y-%m-%d-%H%M%S")
         self.link = None
+        self.said = -math.inf  # when we last told the boat we are here
         self.system: int | None = None
         self.history: list[dict] = []  # what each change replaced, for "Back to previous"
         self.holds: list[Hold] = []
@@ -150,7 +154,7 @@ class Tuner:
         serial = address.startswith("/dev/")
         if serial and not os.path.exists(address):
             raise OSError("No radio found. Plug the ground radio into this computer.")
-        self.link = mavutil.mavlink_connection(address, baud=57600, source_system=250)
+        self.link = mavutil.mavlink_connection(address, baud=57600, source_system=STATION)
         if serial:  # stop another program from taking half of what arrives
             try:
                 fcntl.ioctl(self.link.port.fileno(), termios.TIOCEXCL)
@@ -172,6 +176,9 @@ class Tuner:
         self.mode = None
 
     def read(self) -> None:
+        if time.monotonic() - self.said > 1:  # here because it also runs while sending settings
+            self.said = time.monotonic()
+            self.link.mav.heartbeat_send(mav.MAV_TYPE_GCS, mav.MAV_AUTOPILOT_INVALID, 0, 0, 0)
         m = self.link.recv_match(blocking=True, timeout=0.05)
         if m is not None and m.get_type() != "BAD_DATA":
             self.hear(m)

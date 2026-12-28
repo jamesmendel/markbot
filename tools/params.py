@@ -10,6 +10,9 @@ SETS = {
     "hardware": [ROOT / "config/markbot.param", ROOT / "config/hardware.param"],
     "sim": [ROOT / "config/markbot.param"],
 }
+# Outside ArduPilot's published range on purpose. The board came with 0.2, also below
+# that range (0.5-2), and 0.1 made it weave less. Both long pond runs used it.
+ON_PURPOSE = {"PSC_POS_P": 0.1}
 
 
 def load(path: Path) -> dict[str, float]:
@@ -62,7 +65,7 @@ def check(settings: dict[str, float], reference: dict[str, dict]) -> list[str]:
             if value not in {float(v) for v in values}:
                 problems.append(f"{name}: {value:g} is not an allowed value")
         elif limits := info.get("Range"):
-            if not float(limits["low"]) <= value <= float(limits["high"]):
+            if ON_PURPOSE.get(name) != value and not float(limits["low"]) <= value <= float(limits["high"]):
                 problems.append(f"{name}: {value:g} is outside {limits['low']}-{limits['high']}")
     return problems
 

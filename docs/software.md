@@ -122,6 +122,7 @@ Shows the boat against the mark it is holding, and sends Loiter settings over th
 
 - **Sends only while the boat is disarmed or holding in Loiter.** If the mode changes partway, it stops and lists what took. "Back to previous" works in any mode.
 - **It cannot arm, drive, change mode or move the mark.** Keep the handset in hand: a change acts at once. If it goes wrong, switch to Manual, then press Back to previous.
+- **Disarm before closing it.** The boat takes 20 s of silence as a lost ground station and drives home.
 - **Settings stay on the boat after a restart.** `./mb experiment try baseline` also undoes changes made here.
 - **Each hold and each change gets its own result row.** The first 10 seconds are left out. Results and telemetry are saved as `logs/tune-DATE.csv` and `.tlog`.
 - **Distance is the boat's own GPS estimate.** GPS drift does not show.
@@ -173,7 +174,7 @@ Remove the props or keep the thrusters disconnected until step 7.
 5. Calibrate the accelerometer, compass and handset. Check the battery voltage against a multimeter.
 6. Radios: bind the handset and RP1 (matching ExpressLRS versions and binding phrase), and confirm channels 5, 6 and 7 do what the settings expect. Check that RFD900x is at 57600 baud.
 7. With thrusters in a bucket, confirm left and right are not swapped, forward is forward, and 1500 µs is stopped. With the thruster under water, run `./mb spin fence` once (arming needs a fence), then `./mb spin left` or `./mb spin right`: 10% for 2 seconds.
-8. Test the emergency stop. Then **disconnect the thrusters**, and turn the handset off while armed to confirm the bot goes to Loiter. Loiter can spin the motors, and on a bench the bot cannot move to satisfy it.
+8. Test the emergency stop. Then **disconnect the thrusters**, and turn the handset off while armed to confirm the bot goes to RTL (return home). RTL can spin the motors, and on a bench the bot cannot move to satisfy it.
 9. Copy the `.bin` log from the SD card and run `./mb report LOG --target=LAT,LON`. Without the mark position it cannot measure a mission hold, or notice a hold in the wrong place.
 
 **Operating note:** wait for a position fix before selecting Loiter or Auto. Without one ArduPilot refuses the change, stays in the old mode, and does not try again until the switch is moved. Confirm the mode on the ground station.
