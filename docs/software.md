@@ -17,6 +17,7 @@ Everything installs inside this folder. Run `./mb` to list the commands.
 | `tools/live.py`, `web/sim.html` | Live simulator in the browser |
 | `tools/tune.py`, `web/tune.html` | Tune the real boat over the radio |
 | `tools/sitl.py` | Runs ArduPilot against that boat and operates it |
+| `tools/radio.py`, `config/radio/` | Telemetry radio settings, and saved copies |
 | `tools/report.py` | Measures station-keeping from a log |
 | `tests/` | Quick tests, and `test_sim_*` for simulated scenarios |
 
@@ -199,6 +200,37 @@ After flashing, or to check nothing has drifted (use USB, or the radio if USB is
 `load` writes `config/markbot.param` and `config/hardware.param`, reboots as needed and checks the result. It refuses while armed. Plain `./mb settings` only compares.
 
 The settings files do **not** hold calibrations (accelerometer, level, compass, handset). Flashing normally keeps what is on the board. `backup` saves every setting, calibrations included, to `config/backups/`; to restore that same board, run `./mb connect` and `param load config/backups/<file>`. A different board must be calibrated itself, never restored from another's backup.
+
+## Telemetry radio settings
+
+For the RFD900x radio plugged into this computer (`/dev/ttyUSB0`). Close QGroundControl first. Telemetry stops while a command runs, so do not use this while the boat is driving.
+
+```bash
+./mb radio
+```
+
+```bash
+./mb radio save
+```
+
+```bash
+./mb radio set TXPOWER=20
+```
+
+```bash
+./mb radio load config/radio/FILE.param --dry-run
+```
+
+- **Changes** are checked against the radio's own limits, shown, and confirmed before writing. The radio then restarts and the values are read back. If the radio refuses one, none are stored.
+- **`--remote`** acts on the boat's radio through the link. It works with every command.
+- **Settings marked `both`** must match on the two radios, or they lose each other. Change the boat's radio first with `--remote`, then the ground one.
+- **`SERIAL_SPEED`** is in thousands (57 is 57600) and must match whatever the radio is plugged into: `SERIAL1_BAUD` on the Pixhawk, 57600 in our tools.
+- **Saved files** are `NAME,VALUE`, like our other settings. A file may hold only some settings; the rest are left alone. Encryption keys are not saved or set.
+- Some settings become available only after another is stored, such as those that depend on `RATE/FREQBAND`. Set that one first, then load the rest.
+
+**Which manual:** use RFDesign's *RFD900x Peer-to-peer V3.X User Manual* V1.5. The *RFD900 Radio Modem Data Sheet* (2013) is for the older radio, and its register numbers differ: S15 is the node ID there but encryption on ours. The tool goes by name, and uses that datasheet's limits only for old radios that cannot report their own.
+
+Reading and saving were tested Dec 28 on our ground radio (RFD900x2-US, SiK 3.57). Writing and `--remote` have only been tested against a pretend radio.
 
 ## QGroundControl
 

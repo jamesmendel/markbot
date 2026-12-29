@@ -29,6 +29,7 @@ case $command in
   report) $PY -m tools.report "$@" ;;
   spin)   $PY -m tools.motortest "$@" ;;
   settings) $PY -m tools.board "$@" ;;
+  radio)  $PY -m tools.radio "$@" ;;
   logs)   $PY -m tools.getlogs "$@" ;;
   experiment) $PY -m tools.experiment "$@" ;;
   flash)  $PY $FW/uploader.py "$@" $FW/ardurover.apj ;;
@@ -45,6 +46,7 @@ case $command in
 ./mb validate LOG                        does simulated Loiter match a real log?
 ./mb flash                               put ArduPilot on a connected Pixhawk
 ./mb settings [load|verify|backup]        our settings onto the Pixhawk, checked
+./mb radio [show|set|save|load]          telemetry radio settings
 ./mb logs [NUMBER ...]                   list or download Pixhawk logs over USB
 ./mb experiment sim|sweep|score|try     try station-keeping ideas
 ./mb connect [PORT]                      open a console to the Pixhawk

@@ -13,6 +13,7 @@ A self-propelled GPS race mark for Melges 15 club racing at Mission Bay Yacht Cl
 | [Wiring](docs/wiring.md) | Power and signal connections, pin to pin |
 | [Configuration](docs/configuration.md) | ArduPilot settings, checked against the current release |
 | [Software](docs/software.md) | Commands, simulator, first bench session |
+| [Telemetry radio settings](docs/software.md#telemetry-radio-settings) | Read, change, save and load RFD900x settings |
 | [Bill of materials](docs/bill-of-materials.md) | Parts, sources, receiving status |
 | [Build and test](docs/build-and-test.md) | Assembly order, bench checks, water tests, operating rules |
 | [Backlog](docs/backlog.md) | Ideas for later: race controller app, several bots |
